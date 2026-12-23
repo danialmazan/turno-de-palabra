@@ -1,0 +1,18 @@
+[
+  {"id": "vivienda", "nombre": "Vivienda", "terminos": ["vivienda", "viviendas", "alquiler", "alquileres", "hipoteca", "hipotecas", "desahucio", "desahucios", "okupación", "okupas", "habitatge", "habitatges", "etxebizitza"]},
+  {"id": "inmigracion", "nombre": "Inmigración", "terminos": ["inmigración", "inmigrante", "inmigrantes", "migrante", "migrantes", "migratorio", "migratoria", "migratorios", "migratorias", "migraciones", "extranjería", "menas", "immigració"]},
+  {"id": "corrupcion", "nombre": "Corrupción", "terminos": ["corrupción", "corrupto", "corruptos", "corrupta", "corruptas", "corruptelas", "mordida", "mordidas", "corrupció", "ustelkeria"]},
+  {"id": "sanidad", "nombre": "Sanidad", "terminos": ["sanidad", "sanitario", "sanitaria", "sanitarios", "sanitarias", "hospital", "hospitales", "atención primaria", "listas de espera", "sanitat"]},
+  {"id": "educacion", "nombre": "Educación", "terminos": ["educación", "educativo", "educativa", "educativos", "educativas", "universidad", "universidades", "profesorado", "alumnado", "docentes", "educació"]},
+  {"id": "clima", "nombre": "Clima y energía", "terminos": ["cambio climático", "emergencia climática", "crisis climática", "renovables", "energía", "energético", "energética", "descarbonización", "canvi climàtic"]},
+  {"id": "igualdad", "nombre": "Igualdad y feminismo", "terminos": ["feminismo", "feminista", "feministas", "machismo", "machista", "machistas", "violencia de género", "igualdad de género", "brecha salarial", "berdintasuna"]},
+  {"id": "amnistia", "nombre": "Amnistía", "terminos": ["amnistía", "amnistiar", "amnistiados"]},
+  {"id": "pensiones", "nombre": "Pensiones", "terminos": ["pensiones", "pensión", "pensionista", "pensionistas", "jubilación", "jubilados", "pensions", "pentsioak"]},
+  {"id": "trabajo", "nombre": "Trabajo", "terminos": ["empleo", "desempleo", "paro", "salario mínimo", "jornada laboral", "sindicatos", "trabajadores", "trabajadoras", "treballadors", "langileak"]},
+  {"id": "impuestos", "nombre": "Impuestos", "terminos": ["impuesto", "impuestos", "irpf", "iva", "fiscalidad", "tributario", "tributaria", "impostos", "zergak"]},
+  {"id": "defensa", "nombre": "Defensa y guerra", "terminos": ["guerra", "guerras", "otan", "rearme", "armamento", "fuerzas armadas", "gasto militar", "gasto en defensa", "ucrania", "guerres"]},
+  {"id": "gaza", "nombre": "Gaza e Israel", "terminos": ["gaza", "palestina", "palestino", "palestinos", "israel", "israelí", "genocidio", "palestí"]},
+  {"id": "agua", "nombre": "Agua y sequía", "terminos": ["agua", "aguas", "sequía", "sequías", "regadío", "regadíos", "regantes", "trasvase", "trasvases", "aigua", "auga"]},
+  {"id": "ia", "nombre": "Inteligencia artificial", "terminos": ["inteligencia artificial", "algoritmo", "algoritmos", "algorítmica", "chatgpt", "deepfake", "deepfakes", "intel·ligència artificial"]},
+  {"id": "redes", "nombre": "Redes sociales", "terminos": ["redes sociales", "red social", "tiktok", "instagram", "facebook", "twitter", "whatsapp", "telegram", "youtube", "influencer", "influencers", "tuit", "tuits", "xarxes socials"]}
+]

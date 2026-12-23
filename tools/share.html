@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Imagen para compartir (1200×630) y portada del catálogo (1000×600 a 2×). La renderiza tools/social.sh. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Tit; font-weight: 200 800; src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: Cue; font-weight: 100 900; src: url("../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; }
+body { background: #fafaf7; color: #111; font-family: Cue, sans-serif; display: grid; grid-template-rows: auto auto 1fr auto; padding: 5.4vh 4.6vw 4.4vh; overflow: hidden; }
+.marca { display: flex; align-items: center; gap: 1.1vw; font: 750 4.6vh Tit; letter-spacing: -.01em; }
+.marca svg { width: 5.6vh; height: 5.6vh; }
+h1 { font: 800 10.4vh/1.04 Tit; letter-spacing: -.035em; margin-top: 4vh; }
+#g { margin-top: 3vh; min-height: 0; } #g svg { display: block; width: 100%; height: 100%; }
+footer { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid #d1d5db; padding-top: 1.8vh; font-size: 2.9vh; color: #626873; }
+footer b { color: #145c9e; font-weight: 650; }
+</style>
+</head>
+<body>
+<div class="marca">Turno de palabra <svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#145c9e"/><path d="M4.5 6h15v10.5H11L7 20v-3.5H4.5z" fill="#fff"/></svg></div>
+<h1>¿Quién habla de qué<br>en el Congreso?</h1>
+<div id="g"></div>
+<footer><span>Menciones por cada 10.000 palabras en el Pleno, 2023-2026</span><b>danielalmazan.com/turno-de-palabra</b></footer>
+<script>
+// Con file:// Chrome sólo permite XMLHttpRequest (no fetch), y necesita --allow-file-access-from-files.
+const leer = (n) => new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.open("GET", `../public/data/${n}.json`); x.onload = () => ok(JSON.parse(x.responseText)); x.onerror = ko; x.send(); });
+const SERIES = [["vivienda", "#257de0", "#145c9e"], ["corrupcion", "#f47230", "#b4450c"], ["amnistia", "#00b894", "#00765f"]];
+Promise.all([leer("meta"), leer("temas"), document.fonts.ready]).then(([meta, t]) => {
+  const { width: W, height: H } = g.getBoundingClientRect(), n = t.palabras.length, der = W * .175;
+  const X = (i) => (i / (n - 1)) * (W - der);
+  const ls = SERIES.map(([id, c, tx]) => {
+    const k = meta.temas.findIndex((x) => x.id === id);
+    if (k < 0) throw new Error(`No existe el tema ${id}`);
+    // Igual que en la web: los meses en que apenas se habló no tienen una proporción fiable.
+    return { c, tx, nombre: meta.temas[k].nombre, v: t.palabras.map((p, i) => (p >= 15000 ? (t.usos[k][i] / p) * 1e4 : null)) };
+  });
+  const max = Math.max(...ls.flatMap((l) => l.v)), Y = (v) => H * .985 - (v / max) * H * .93;
+  const f = H * .1, fin = ls.map((l) => { const i = l.v.findLastIndex((v) => v !== null); return { ...l, i, y: Y(l.v[i]) }; }).sort((a, b) => a.y - b.y);
+  // Los nombres van al final de cada línea, separados para que no se pisen.
+  fin.forEach((l, k) => { l.ty = k ? Math.max(l.y, fin[k - 1].ty + f * 1.25) : l.y; });
+  let techo = H * .96; [...fin].reverse().forEach((l) => { l.ty = Math.min(l.ty, techo); techo = l.ty - f * 1.25; });
+  g.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><path d="M0 ${H * .985}H${W - der}" stroke="#d1d5db"/>${ls.map((l) => {
+    let d = "", abre = true; l.v.forEach((v, i) => { if (v === null) { abre = true; return; } d += `${abre ? "M" : "L"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; abre = false; });
+    return `<path d="${d}" fill="none" stroke="${l.c}" stroke-width="${H / 52}" stroke-linejoin="round" stroke-linecap="round"/>`; }).join("")}${fin.map((l) =>
+    `<circle cx="${X(l.i)}" cy="${l.y}" r="${H / 38}" fill="${l.c}" stroke="#fafaf7" stroke-width="3"/><text x="${X(l.i) + f * .55}" y="${l.ty + f * .34}" font-size="${f}" font-weight="650" fill="${l.tx}">${l.nombre}</text>`).join("")}</svg>`;
+}).catch((e) => { document.body.textContent = e; });
+</script>
+</body>
+</html>

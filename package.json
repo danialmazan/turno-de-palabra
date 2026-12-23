@@ -1,0 +1,29 @@
+{
+  "name": "turno-de-palabra",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "data": "python3 -m pipeline.build",
+    "build": "tsc --noEmit && vite build && node scripts/paginas.mjs",
+    "social": "sh tools/social.sh",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "vitest run && python3 -m unittest discover -s pipeline/tests -t ."
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.2.8",
+    "@fontsource-variable/plus-jakarta-sans": "^5.2.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.2.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.5",
+    "vitest": "4.1.12"
+  }
+}
