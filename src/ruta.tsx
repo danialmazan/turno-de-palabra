@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Ambito } from "./lib/datos.ts";
+import { actual, interpretar, poner, ULTIMA } from "./lib/legislatura.ts";
 import { slug } from "./lib/texto.ts";
 
 const BASE = import.meta.env?.BASE_URL ?? "/";
@@ -11,9 +12,23 @@ export const rutaPartido = (id: string) => `partidos/${id.toLowerCase()}/`;
 export const rutaTema = (id: string) => `temas/${id}/`;
 export const rutaVotacion = (id: string) => `votaciones/${id}/`;
 
-const leer = () => decodeURIComponent(location.pathname.slice(BASE.length)).replace(/^\/|\/$|\/?index\.html$/g, "");
+/** Dirección completa de una página. Sólo la portada de la última legislatura va sin ella. */
+export const direccion = (a: string, leg = actual().id) => (a === "" && leg === ULTIMA.id ? BASE : `${BASE}${leg}/${a}`);
 
-/** La página actual y un número que cambia en cada navegación, para montarla de cero. */
+function leer(): string {
+  const camino = decodeURIComponent(location.pathname.slice(BASE.length)).replace(/^\/|\/$|\/?index\.html$/g, "");
+  const { leg, ruta, antigua } = interpretar(camino, location.search);
+  if (antigua) history.replaceState(null, "", `${BASE}${leg.id}/${ruta && `${ruta}/`}${location.search}${location.hash}`);
+  poner(leg);
+  return ruta;
+}
+export function ir(url: string) {
+  history.pushState(null, "", url);
+  if (!url.includes("#")) scrollTo({ top: 0, behavior: "instant" });
+  dispatchEvent(new Event(EVENTO));
+}
+
+/** La página actual, dentro de su legislatura, y un número que cambia en cada navegación, para montarla de cero. */
 export function useRuta(): [string, number] {
   const [r, setR] = useState<[string, number]>(() => [leer(), 0]);
   useEffect(() => {
@@ -27,12 +42,10 @@ export function useRuta(): [string, number] {
 
 export function Enlace({ a, children, ...resto }: { a: string } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
-    <a {...resto} href={BASE + a} onClick={(ev) => {
+    <a {...resto} href={direccion(a)} onClick={(ev) => {
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return;
       ev.preventDefault();
-      history.pushState(null, "", BASE + a);
-      if (!a.includes("#")) scrollTo({ top: 0, behavior: "instant" });
-      dispatchEvent(new Event(EVENTO));
+      ir(direccion(a));
     }}>{children}</a>
   );
 }

@@ -7,10 +7,11 @@ import unittest
 from pathlib import Path
 
 from pipeline.build import slug
+from pipeline.legislaturas import LEGISLATURAS, origen
 
 RAIZ = Path(__file__).resolve().parents[2]
-ORIGEN = RAIZ / "data/raw/congreso/data"
-DATOS = RAIZ / "public/data"
+ORIGEN = origen(LEGISLATURAS[0])
+DATOS = RAIZ / "public/data/xv"
 leer = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 CUESTA = {"Cuesta Rodríguez, María del Socorro": "Cuesta Rodríguez, María"}
 

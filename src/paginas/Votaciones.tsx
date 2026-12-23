@@ -3,6 +3,7 @@ import { Asunto } from "../components/Asunto.tsx";
 import type { Meta } from "../lib/datos.ts";
 import { agrupar, cargarVotos, nombraTema, type Votos } from "../lib/diputados.ts";
 import { num } from "../lib/formato.ts";
+import { actual } from "../lib/legislatura.ts";
 import { clave } from "../lib/texto.ts";
 
 const AJUSTADA = 5;
@@ -35,7 +36,7 @@ export function Votaciones({ meta }: { meta: Meta }) {
   return (
     <>
       <h1>Votaciones</h1>
-      <p className="entradilla">Qué se ha votado en el Pleno durante la XV legislatura y qué votó cada partido y cada persona.</p>
+      <p className="entradilla">Qué se ha votado en el Pleno durante la {actual().nombre} legislatura y qué votó cada partido y cada persona.</p>
       <div className="busqueda"><label htmlFor="asunto" className="oculto">Asunto</label>
         <input id="asunto" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca un asunto: alquiler, amnistía…" autoComplete="off" /></div>
       <div className="filtros censo" role="group" aria-label="Filtros">
@@ -47,7 +48,7 @@ export function Votaciones({ meta }: { meta: Meta }) {
         {hay && <button className="enlace" onClick={() => { setQ(""); setTema(""); setTipo(""); setJustas(false); setRes(""); }}>Borrar todo</button>}
       </div>
       {fallo ? <p className="vacio">No se han podido cargar las votaciones. Prueba a recargar la página.</p> : !v ? <p className="cargando alto">Cargando…</p>
-        : !ver.length ? <p className="vacio">Ninguna votación coincide con esos filtros.</p> : <>
+        : !v.filas.length ? <p className="vacio">Todavía no hay votaciones publicadas de esta legislatura.</p> : !ver.length ? <p className="vacio">Ninguna votación coincide con esos filtros.</p> : <>
           {ver.slice(0, n).map((a) => <Asunto key={a.id} a={a} v={v} />)}
           {n < ver.length && <button className="boton" onClick={() => setN(n + 20)}>Ver más asuntos ({num(ver.length - n)})</button>}
         </>}

@@ -224,3 +224,9 @@ a[href^="http"]::after { content: "\00a0↗\fe0e"; content: "\00a0↗\fe0e" / " 
 @media (max-width: 640px) { .dsf-crumb + .marca { margin-left: 0; } }
 @media (max-width: 440px) { .menu { width: 40px; height: 40px; padding: 0; justify-content: center; } .menu span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 350px) { .marca .logo { display: none; } }
+
+.legislaturas { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 18px; font-size: .9rem; } .legislaturas > span { color: var(--mut); margin-right: 2px; }
+.legislaturas a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px; border: 1px solid var(--bor); border-radius: 8px; background: var(--panel); color: var(--tx); font-weight: 650; text-decoration: none; }
+.legislaturas a small { color: var(--mut); font-weight: 400; } .legislaturas a:hover { border-color: var(--tx); }
+.legislaturas a[aria-current] { background: var(--tx); border-color: var(--tx); color: var(--bg); } .legislaturas a[aria-current] small { color: inherit; opacity: .8; }
+.nota.legislatura { margin: 0 0 14px; max-width: 72ch; }

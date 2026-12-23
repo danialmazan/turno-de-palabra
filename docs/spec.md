@@ -170,7 +170,7 @@ Built in `.github/workflows/publicar.yml`. First published from GitHub on 23 Dec
 1. Every Monday it reads Reforma Digital's index and stops if nothing changed.
 2. Otherwise it downloads the data, rebuilds the site and checks it.
 3. `pipeline/validar.py` refuses the data if votes or deputies disappear, if sessions or words drop more than 1%, if dates go
-   backwards, or if another legislature appears. The build itself stops on unknown parties, missing dates or votes that do not
+   backwards, or if a legislature that is not configured appears. The build itself stops on unknown parties, missing dates or votes that do not
    add up. Then all tests run.
 4. If anything fails, the live site is not touched and GitHub emails the owner. The run's summary lists new names to review.
 5. After publishing, the data used is kept as a GitHub release (77 MB each). Code changes are published from that copy, so they
@@ -181,9 +181,16 @@ Built in `.github/workflows/publicar.yml`. First published from GitHub on 23 Dec
 requests, so it cannot be an automatic fallback. We will not work around that block. Mitigations: keep our own copy, show
 the data date, and ask the Congreso for permitted access.
 
-**New legislature.** The XVI is due to be constituted on 23 December 2026. The legislature is a field in every record and URL
-from day one. The weekly job refuses XVI sessions until the site is adapted, because links, votes and majorities assume the XV. We have not yet seen whether Reforma Digital will publish the XVI in the same format. Until there is enough
-data, the home page stays on the XV.
+**New legislature.** The XVI was constituted on 23 December 2026. Session, vote and initiative numbers restart, so legislatures
+are never mixed: each has its own folder in `public/data`, its own medians and comparisons, and permanent addresses (`/xv/…`,
+`/xvi/…`). The bare home page shows the latest one with data. The first addresses had no legislature and still lead to the XV.
+- **It appears by itself** once the source brings XVI sessions and at least 300 deputies. Until then the home page says it is pending.
+- **The XV freezes** the first time the source shows anything of the XVI, because the source keeps one record per person and would
+  overwrite seats, dates and groups. Late XV sessions are still added. Our stored copy includes the frozen one.
+- **Parties.** XV: by group each day. XVI: by the list each person was elected on, because groups can join several parties. Whoever
+  leaves their party's group for the Mixto counts as "Mixto (otros)" from that day. An unknown list stops the update.
+- **Rehearsed with invented data** (`pipeline/tests/simular.py`). We have not yet seen how Reforma Digital will publish the XVI: if
+  its format changes, the update stops and the site stays as it was.
 
 ## Photos
 

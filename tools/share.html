@@ -26,7 +26,7 @@ body.portada { display: block; padding: 0; background: #d9e6f3; } body.portada >
 <footer><span>Menciones por cada 10.000 palabras en el Pleno, 2023-2026</span><b>danielalmazan.com/turno-de-palabra</b></footer>
 <script>
 // Con file:// Chrome sólo permite XMLHttpRequest (no fetch), y necesita --allow-file-access-from-files.
-const leer = (n) => new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.open("GET", `../public/data/${n}.json`); x.onload = () => ok(JSON.parse(x.responseText)); x.onerror = ko; x.send(); });
+const leer = (n) => new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.open("GET", `../public/data/xv/${n}.json`); x.onload = () => ok(JSON.parse(x.responseText)); x.onerror = ko; x.send(); });
 const SERIES = [["vivienda", "#257de0", "#145c9e"], ["corrupcion", "#f47230", "#b4450c"], ["amnistia", "#00b894", "#00765f"]];
 Promise.all([leer("meta"), leer("temas"), document.fonts.ready]).then(([meta, t]) => {
   const { width: W, height: H } = g.getBoundingClientRect(), n = t.palabras.length, der = W * .175;

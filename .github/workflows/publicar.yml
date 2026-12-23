@@ -90,8 +90,7 @@ jobs:
       - name: Preparar la copia de los datos
         if: steps.datos.outputs.nuevo == 'true'
         run: |
-          mkdir copia
-          cp data/raw/congreso.tar.gz data/raw/publicacion.json data/informe.json copia/
+          python3 -m pipeline.fetch --empaquetar copia
       - uses: actions/upload-artifact@v7.0.2
         if: steps.datos.outputs.nuevo == 'true'
         with:

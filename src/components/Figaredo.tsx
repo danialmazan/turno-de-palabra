@@ -19,7 +19,7 @@ export function Figaredo({ cerrar }: { cerrar: () => void }) {
       <p className="acotacion">(La Presidencia hace sonar la campanilla).</p>
       <p className="grito">Señor Figaredo, no tiene usted el turno de palabra.</p>
       <div className="consta">
-        <p>La frase es la broma de Facu Díaz y Miguel Maldonado en <i>Quieto todo el mundo</i>. En el Diario de Sesiones consta algo muy parecido, al menos {citas.length || "…"} veces en la legislatura:</p>
+        <p>La frase es la broma de Facu Díaz y Miguel Maldonado en <i>Quieto todo el mundo</i>. En el Diario de Sesiones consta algo muy parecido, al menos {citas.length || "…"} veces desde 2023:</p>
         <ul>{citas.map((c, k) => (
           <li key={k}>«{c.texto}» <a href={pdf(c.id)} target="_blank" rel="noreferrer">{fecha(c.fecha)}, {c.organo}</a></li>
         ))}</ul>

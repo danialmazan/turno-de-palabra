@@ -3,6 +3,7 @@ import { COLOR_PARTIDO } from "../components/Partidos.tsx";
 import type { Meta } from "../lib/datos.ts";
 import { cargarCenso, cargarPartidos, cargarVotos, coincidencia, type Censo, type DatosPartido, type Votos } from "../lib/diputados.ts";
 import { num } from "../lib/formato.ts";
+import { actual } from "../lib/legislatura.ts";
 import { Enlace, rutaPartido } from "../ruta.tsx";
 
 export function PaginaPartidos({ meta }: { meta: Meta }) {
@@ -21,7 +22,7 @@ export function PaginaPartidos({ meta }: { meta: Meta }) {
       {fallo ? <p className="vacio">No se han podido cargar los partidos. Prueba a recargar la página.</p> : !x ? <p className="cargando alto">Cargando…</p> : <>
         <ul className="gentio">{orden.map((a) => (
           <li key={a.id}><Enlace a={rutaPartido(a.id)}><i className="punto gordo" style={{ background: COLOR_PARTIDO[a.id] }} />
-            <span><strong>{a.n}</strong><small>{num(a.gente)} {a.gente === 1 ? "escaño" : "escaños"} al final de la legislatura · {num(x.datos[a.p]!.inter)} intervenciones</small></span></Enlace></li>
+            <span><strong>{a.n}</strong><small>{num(a.gente)} {a.gente === 1 ? "escaño" : "escaños"} {actual().hasta ? "al final de la legislatura" : "ahora"} · {num(x.datos[a.p]!.inter)} intervenciones</small></span></Enlace></li>
         ))}</ul>
         <Matriz filas={orden.filter((a) => a.id !== "OTROS")} v={x.v} />
       </>}

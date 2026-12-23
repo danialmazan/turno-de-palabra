@@ -6,6 +6,7 @@ import { cargarCenso, type Censo } from "../lib/diputados.ts";
 import { fecha, num } from "../lib/formato.ts";
 import { avisos, cada100, cargarPresidencia, ORDEN, SILENCIO, SIN, suma, tensas, TIEMPO, TODAS, type Aviso, type Medida, type Presidencia as Datos, type SesionMesa } from "../lib/presidencia.ts";
 import { slug } from "../lib/texto.ts";
+import { actual } from "../lib/legislatura.ts";
 import { Enlace } from "../ruta.tsx";
 
 const MEDIDAS: [Medida, string, string][] = [
@@ -83,8 +84,8 @@ function Contenido({ d, censo, meta }: { d: Datos; censo: Censo; meta: Meta }) {
           <li><b>Pide silencio.</b> La palabra «silencio», sin contar los minutos de silencio.</li>
           <li><b>Avisa del tiempo.</b> «Tiene que terminar», «vaya concluyendo», «se le ha acabado el tiempo» y parecidas.</li>
           <li><b>Niega la palabra.</b> «No tiene la palabra», «no tiene el uso de la palabra» o «no tiene el turno de palabra».</li>
-          <li><b>Llama al orden.</b> «Le llamo al orden». No cuentan las amenazas («si sigue, le llamaré al orden») ni los recordatorios. Hemos leído una a una todas las publicadas hasta el 25 de noviembre de 2026.</li>
-          <li><b>A quién.</b> Sólo ponemos un nombre si la Presidencia lo dice o la transcripción lo deja claro. Hasta esa misma fecha, hemos revisado a mano los que se deducen sin que la Presidencia los nombre. Con apellidos repetidos y sin más pistas, consta como no identificado.</li>
+          <li><b>Llama al orden.</b> «Le llamo al orden». No cuentan las amenazas («si sigue, le llamaré al orden») ni los recordatorios. {actual().id === "xv" ? "Hemos leído una a una todas las publicadas hasta el 25 de noviembre de 2026." : "Las de esta legislatura no se han revisado a mano."}</li>
+          <li><b>A quién.</b> Sólo ponemos un nombre si la Presidencia lo dice o la transcripción lo deja claro. {actual().id === "xv" && "Hasta esa misma fecha, hemos revisado a mano los que se deducen sin que la Presidencia los nombre."} Con apellidos repetidos y sin más pistas, consta como no identificado.</li>
           <li>Que un partido tenga más avisos no dice por qué: depende de los escaños, de quién interrumpe, de quién preside y de lo que se oye desde la tribuna.</li>
           <li>Los micrófonos cortados no siempre quedan reflejados. Nada de esto entra en las estadísticas de palabras.</li>
         </ul>

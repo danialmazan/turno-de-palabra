@@ -7,8 +7,10 @@ import unittest
 from multiprocessing import Pool
 from pathlib import Path
 
-from pipeline.build import FRAGMENTOS, SALIDA, fnv
+from pipeline.build import FRAGMENTOS, SALIDA as TODAS, fnv
 from pipeline.texto import limpiar, norm, segmentos, sin_acotaciones
+
+SALIDA = TODAS / "xv"
 
 
 def decodificar(v):

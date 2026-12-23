@@ -1,0 +1,8 @@
+[
+ {"id": "xv", "numero": 15, "nombre": "XV", "elecciones": "2023-07-23", "constitucion": "2023-08-17", "plena": "2023-09-30",
+  "presidenta": "Armengol Socias, Francina", "partido_segun": "grupo",
+  "partidos": ["PP", "PSOE", "VOX", "SUMAR", "ERC", "JUNTS", "PNV", "BILDU", "PODEMOS", "BNG", "CC", "UPN", "COMPROMIS", "OTROS", "GOB"]},
+ {"id": "xvi", "numero": 16, "nombre": "XVI", "elecciones": "2026-11-29", "constitucion": "2026-12-23", "plena": "2027-02-05",
+  "presidenta": "Álvarez de Toledo Peralta-Ramos, Cayetana", "partido_segun": "candidatura",
+  "partidos": ["PP", "PSOE", "VOX", "ERC", "FA", "BILDU", "JUNTS", "ADELANTE", "COMPROMIS", "PNV", "BNG", "CC", "UPN", "OTROS", "GOB"]}
+]

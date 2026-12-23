@@ -4,7 +4,7 @@ import type { Medida } from "./Tendencia.tsx";
 
 export const COLOR_PARTIDO: Record<string, string> = {
   PP: "#1d84ce", PSOE: "#e10916", VOX: "#5ac035", SUMAR: "#e51c55", ERC: "#ffb232", JUNTS: "#20c0b2", PNV: "#008a3e",
-  BILDU: "#a3c940", PODEMOS: "#7b3f98", BNG: "#6aade4", CC: "#ffd700", UPN: "#2a52be", COMPROMIS: "#e65f00", OTROS: "#8a8a8a", GOB: "#6b7280",
+  BILDU: "#a3c940", FA: "#c2185b", ADELANTE: "#1f7a5c", PODEMOS: "#7b3f98", BNG: "#6aade4", CC: "#ffd700", UPN: "#2a52be", COMPROMIS: "#e65f00", OTROS: "#8a8a8a", GOB: "#6b7280",
 };
 const MIN_PARTIDO = 60000;
 const MIN_TRIM = 3000;

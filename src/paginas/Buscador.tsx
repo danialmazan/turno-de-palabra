@@ -8,8 +8,9 @@ import {
   type Ambito, type Celda, type Filtro, type Meta, type Serie,
 } from "../lib/datos.ts";
 import { fecha, mesLargo, num, tasaTxt, veces } from "../lib/formato.ts";
+import { actual, anios } from "../lib/legislatura.ts";
 import { clave } from "../lib/texto.ts";
-import { Enlace, rutaPartido, rutaPerfil, rutaTema } from "../ruta.tsx";
+import { direccion, Enlace, rutaPartido, rutaPerfil, rutaTema } from "../ruta.tsx";
 
 const MAX = 4;
 const COLORES = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
@@ -36,7 +37,7 @@ function aUrl(e: Estado): string {
   if (e.partido) p.set("partido", e.partido);
   if (e.orador) p.set("quien", e.orador);
   const s = p.toString();
-  return location.pathname + (s ? `?${s}` : "");
+  return s ? direccion(`?${s}`) : location.pathname;
 }
 
 export function Buscador({ meta }: { meta: Meta }) {
@@ -233,14 +234,14 @@ function Metodo({ meta }: { meta: Meta }) {
   return (
     <section id="metodo" className="metodo">
       <h2>Cómo se cuenta</h2>
-      <p>Analizamos {num(meta.iPalabras.length)} intervenciones y {num(meta.iPalabras.reduce((a, b) => a + b, 0))} palabras de la XV legislatura (2023-2026), en el Pleno y en las comisiones. La última sesión incluida es del {fecha(meta.ultima)}; los datos se publicaron el {fecha(meta.publicado)}.</p>
+      <p>Analizamos {num(meta.iPalabras.length)} intervenciones y {num(meta.iPalabras.reduce((a, b) => a + b, 0))} palabras de la {actual().nombre} legislatura ({anios(actual())}), en el Pleno y en las comisiones. La última sesión incluida es del {fecha(meta.ultima)}; los datos se publicaron el {fecha(meta.publicado)}.</p>
       <ul>
         <li><b>Por cada 10.000 palabras.</b> Los partidos grandes hablan más. La proporción permite compararlos con los pequeños.</li>
         <li><b>Decir no es apoyar.</b> Contamos palabras, no opiniones: se puede mencionar algo para defenderlo o para criticarlo.</li>
         <li><b>Quién cuenta.</b> Diputados y miembros del Gobierno, que van aparte de su partido. No contamos a quien preside la sesión ni a los invitados, ni lo que otros gritan durante una intervención.</li>
-        <li><b>Perfiles.</b> Las medianas se calculan sólo con quienes han estado toda la legislatura. «Distinto a su grupo» compara cada voto con lo que votó la mayoría de su grupo ese día; no se calcula para el Grupo Mixto, que reúne a partidos distintos. Las votaciones secretas no cuentan.</li>
+        <li><b>Perfiles.</b> Las medianas se calculan sólo con quienes {actual().hasta ? "han estado toda la legislatura" : "están desde el principio de la legislatura"}. «Distinto a su grupo» compara cada voto con lo que votó la mayoría de su grupo ese día; no se calcula para el Grupo Mixto, que reúne a partidos distintos. Las votaciones secretas no cuentan.</li>
         <li><b>Voto de un partido.</b> Es lo que votó la mayoría de sus miembros ese día. La coincidencia entre dos partidos no cuenta las votaciones en que alguno empató o no votó.</li>
-        <li><b>Partidos.</b> Usamos el grupo que tenía cada diputado ese día. El Grupo Mixto lo separamos por partidos.</li>
+        <li><b>Partidos.</b> {actual().id === "xv" ? "Usamos el grupo que tenía cada diputado ese día. El Grupo Mixto lo separamos por partidos." : "Usamos la candidatura con la que salió elegida cada persona. Quien deja el grupo de su partido y pasa al Mixto cuenta desde ese día en «Mixto (otros)»."}</li>
         <li><b>Palabras exactas.</b> No distinguimos tildes ni mayúsculas, pero sí singular y plural. Lo dicho en catalán, euskera o gallego puede constar en esa lengua y también traducido.</li>
         <li><b>Meses sin línea.</b> Cuando se habló muy poco, la proporción no es fiable y no se dibuja.</li>
         <li><b>Erratas.</b> La transcripción que usamos junta a veces varias palabras. Las separamos de forma automática, sin cambiar ninguna letra, pero alguna puede seguir junta o quedar mal separada, y alguna mención puede faltar. Ante la duda, vale el Diario de Sesiones.</li>

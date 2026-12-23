@@ -7,12 +7,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from pipeline.legislaturas import LEGISLATURAS, origen
 from pipeline.mayorias import buscar_expedientes, clase
 from pipeline.mesa import leer_mesa
 
 RAIZ = Path(__file__).resolve().parents[2]
-ORIGEN = RAIZ / "data/raw/congreso/data"
-DATOS = RAIZ / "public/data"
+ORIGEN = origen(LEGISLATURAS[0])
+DATOS = RAIZ / "public/data/xv"
 leer = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 F = {"alta": "2023-08-01", "baja": ""}
 GENTE = {"Pérez Gil, Ana": F, "Olano Vela, Jaime de": F, "Sánchez García, José": F, "Sánchez Ruiz, Eva": F, "Tellado Filgueira, Miguel": F}

@@ -1,6 +1,6 @@
 """Construye los archivos estáticos del buscador de palabras.
 
-Salida en public/data (sin versionar):
+Salida en public/data (sin versionar): legislaturas.json y, en una carpeta por legislatura:
   meta.json            sesiones, oradores, partidos, intervenciones y fecha de los datos
   i/<n>.json           índice término -> intervenciones, repartido en FRAGMENTOS archivos
   t/<n>.json           textos, en bloques de intervenciones consecutivas
@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import collections
 import difflib
-import glob
 import json
 import os
 import re
@@ -20,13 +19,13 @@ import unicodedata
 from multiprocessing import Pool
 from pathlib import Path
 
-from pipeline import perfiles
+from pipeline import perfiles, texto
+from pipeline.legislaturas import ALIAS, LEGISLATURAS, MIN_DIPUTADOS, RAW, Reparto, censo, empezada, leer as leer_json, origen, sesiones as archivos, siguiente, votaciones
 from pipeline.mesa import leer_mesa
 from pipeline.separar import preparar
 from pipeline.texto import VACIAS, limpiar, norm, segmentos, sin_acotaciones
 
 RAIZ = Path(__file__).resolve().parents[1]
-ORIGEN = RAIZ / "data" / "raw" / "congreso" / "data"
 SALIDA = RAIZ / "public" / "data"
 FRAGMENTOS = 1024
 MIN_FRASE = 12       # intervenciones mínimas para indexar una expresión de 2 o 3 palabras
@@ -153,7 +152,7 @@ def indexar(arg: tuple[int, list[str]]) -> tuple[dict[str, list[int]], list[int]
 
 
 class Oradores:
-    def __init__(self, diputados: dict, partidos: dict):
+    def __init__(self, diputados: dict, reparto: Reparto):
         self.dip = {norm(k.split(",")[0]): k for k in diputados}
         self.dip.update({norm(nombre(k)): k for k in diputados})
         for k in diputados:  # «Olano Vela, Jaime Eduardo de» aparece como «De Olano Vela»
@@ -161,8 +160,7 @@ class Oradores:
             m = re.search(r" (de(?: la| los| las)?|del)$", nom)
             if m:
                 self.dip[norm(f"{m[1]} {ap}")] = k
-        self.mixto = {norm(k): v for k, v in partidos["mixto"].items()}
-        self.grupos = partidos["grupos"]
+        self.reparto = reparto
         self.cache: dict[str, str | None] = {}
         self.dudosos: dict[str, str] = {}
         self.sin: collections.Counter = collections.Counter()
@@ -181,10 +179,7 @@ class Oradores:
         return self.cache[o]
 
     def partido(self, grupo: str, dip: str | None, orador: str) -> str | None:
-        if grupo == "MIXTO":
-            ap = norm(dip.split(",")[0]) if dip else norm(orador)
-            return self.mixto.get(ap)
-        return self.grupos.get(grupo)
+        return self.reparto.turno(grupo, dip, orador)
 
 
 def nombre(dip: str) -> str:
@@ -218,13 +213,22 @@ def escribir(ruta: Path, dato) -> None:
     ruta.write_text(json.dumps(dato, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def main() -> None:
+def pares(ruta: str) -> set[tuple]:
+    """Quién aparece con qué grupo en una sesión."""
+    return {(i.get("orador"), i.get("grupo")) for i in leer_json(Path(ruta))["intervenciones"]}
+
+
+def construir(leg: dict, ORIGEN: Path, tmp: Path, pub: dict, raw: Path) -> dict | None:
+    """Los archivos de una legislatura y su informe. None si la fuente todavía no trae bastante para enseñarla."""
     cfg = lambda n: json.loads((RAIZ / "config" / n).read_text(encoding="utf-8"))
     partidos, fechas, temas, gobierno = (cfg(f"{n}.json") for n in ("partidos", "fechas", "temas", "gobierno"))
-    diputados = json.loads((ORIGEN / "diputados.json").read_text(encoding="utf-8"))
-    pub = json.loads((ORIGEN.parents[1] / "publicacion.json").read_text(encoding="utf-8"))
-    rutas = glob.glob(str(ORIGEN / "sesiones" / "*.json"))
-    preparar(rutas)  # antes de abrir los procesos que limpian los textos
+    diputados = censo(ORIGEN, leg)
+    rutas = [str(f) for f in archivos(ORIGEN, leg)]
+    if not rutas or len(diputados) < MIN_DIPUTADOS:
+        return None
+    # Antes de abrir los procesos que limpian los textos. Al empezar una legislatura hay pocas palabras de las que aprender: se suman las anteriores.
+    preparar(rutas + [str(f) for a in LEGISLATURAS if a["numero"] < leg["numero"] for f in archivos(origen(a, raw), a)])
+    texto._pegadas.cache_clear()
     with Pool(PROCESOS) as p:
         sesiones = p.map(leer, rutas, chunksize=10)
         de_mesa = p.map(leer_mesa, [(r, diputados, fechas) for r in rutas], chunksize=10)
@@ -236,8 +240,12 @@ def main() -> None:
         raise SystemExit(f"Sesiones sin fecha (añadir a config/fechas.json): {sin_fecha}")
     sesiones.sort(key=lambda s: (s["fecha"], s["serie"], s["numero"], s["id"]))
 
-    ora = Oradores(diputados, partidos)
-    claves_p = list(partidos["nombres"])
+    reparto = Reparto(leg, partidos, diputados, [(ALIAS.get(n, n), g) for f in votaciones(ORIGEN, leg) for n, g, *_ in leer_json(f)["diputados"]])
+    ora = Oradores(diputados, reparto)
+    if not leg["primera"] and not reparto.propios:  # aún sin votaciones: los grupos salen de las intervenciones
+        reparto = Reparto(leg, partidos, diputados, [(ora.diputado(o or ""), g) for r in rutas for o, g in pares(r)])
+        ora = Oradores(diputados, reparto)
+    claves_p = leg["partidos"]
     habitual: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     for s in sesiones:
         for i in s["intervenciones"]:
@@ -287,6 +295,8 @@ def main() -> None:
             textos.append(i["texto"])
 
     total = len(textos)
+    if not total:
+        return None
     paso = -(-total // PROCESOS)
     trozos = [(a, textos[a:a + paso]) for a in range(0, total, paso)]
     with Pool(PROCESOS) as p:
@@ -322,9 +332,6 @@ def main() -> None:
         frag[fnv(t) % FRAGMENTOS][t] = out
         n_term += 1
 
-    tmp = SALIDA.with_name("data.nuevo")
-    if tmp.exists():
-        shutil.rmtree(tmp)
     (tmp / "i").mkdir(parents=True)
     (tmp / "t").mkdir()
     for n, f in enumerate(frag):
@@ -352,10 +359,10 @@ def main() -> None:
                 out[k] = c.most_common(1)[0][0]
         return out
 
-    ora_mesa = Oradores(diputados, partidos)  # aparte, para no ensuciar el informe de nombres corregidos
+    ora_mesa = Oradores(diputados, reparto)  # aparte, para no ensuciar el informe de nombres corregidos
     turnos_mesa = collections.Counter(ora_mesa.diputado(o) for s in sesiones for o in s["mesa"])
     # Uno o dos turnos sueltos suelen ser errores de la fuente (le pasa a Pedro Sánchez).
-    presiden = {d for d, n in turnos_mesa.items() if d and n >= MIN_TURNOS_MESA} | {"Armengol Socias, Francina"}
+    presiden = {d for d, n in turnos_mesa.items() if d and n >= MIN_TURNOS_MESA} | {leg["presidenta"]} & diputados.keys()
     def cargo_partido(x: list) -> int | None:
         """Partido de quien toma la palabra; los invitados no tienen."""
         if x[1] in ("COMP", "?", "MESA") or not x[1]:
@@ -368,10 +375,10 @@ def main() -> None:
         d = next((k for k in diputados if k.startswith("Rodríguez Gómez de Celis")), None) if "celis" in norm(m[0] or "") else ora_mesa.diputado(m[0] or "")
         if d and not d.startswith("Sánchez Pérez-Castejón"):
             return nombre(d)
-        return "Francina Armengol Socias" if m[0] == "Presidenta" and s["fecha"] > "2023-08-17" else ""
+        return nombre(leg["presidenta"]) if m[0] == "Presidenta" and s["fecha"] > leg["constitucion"] else ""
 
     fotos = json.loads((RAIZ / "config" / "fotos.json").read_text(encoding="utf-8")) if (RAIZ / "config" / "fotos.json").exists() else {}
-    resumen = perfiles.construir(tmp, ORIGEN, diputados, ids_or, {"mixto": ora.mixto}, sp_out, largos, indice, temas,
+    resumen = perfiles.construir(tmp, ORIGEN, diputados, ids_or, leg, reparto, sp_out, largos, indice, temas,
                                  [[k, partidos["nombres"][k]] for k in claves_p], fotos, presiden, nombre, slug, escribir, grafias,
                                  de_mesa, limpiar_organo, cargo_partido, quien_preside)
     escribir(tmp / "figaredo.json", sorted(figaredo, key=lambda x: x["fecha"] or "", reverse=True))
@@ -381,24 +388,54 @@ def main() -> None:
         ses_col.append(n_s - ant)
         ant = n_s
     escribir(tmp / "meta.json", {
-        "legislatura": "XV", "publicado": pub["created_at"][:10], "fragmentos": FRAGMENTOS,
+        "publicado": pub["created_at"][:10], "fragmentos": FRAGMENTOS,
         "ultima": ses_out[-1][1], "vacias": sorted(VACIAS),
         "partidos": [[k, partidos["nombres"][k]] for k in claves_p],
         "sesiones": ses_out, "oradores": lista_or, "bloques": bloques,
         "iSesion": ses_col, "iOrador": [x[1] for x in sp_out], "iPartido": [x[2] for x in sp_out], "iPalabras": largos,
         "temas": temas,
     })
-    if SALIDA.exists():
-        shutil.rmtree(SALIDA)
-    tmp.rename(SALIDA)
-    informe = {
+    return {
         "publicacion": pub["created_at"], "ultima": ses_out[-1][1], "sesiones": len(ses_out), "intervenciones": total, "palabras": sum(largos),
         "terminos": n_term, "expresiones": len(buenas), "bloques": len(bloques), **resumen,
         "nombres_corregidos": ora.dudosos, "sin_ficha": {f"{o} ({g})": n for (o, g), n in ora.sin.most_common()},
         "excluidas": dict(excluidas),
     }
-    (RAIZ / "data" / "informe.json").write_text(json.dumps(informe, ensure_ascii=False, indent=1), encoding="utf-8")
-    print({k: v for k, v in informe.items() if isinstance(v, (int, str))})
+
+
+def main(raw: Path = RAW, salida: Path = SALIDA, informe: Path = RAIZ / "data" / "informe.json") -> None:
+    tmp = salida.with_name(salida.name + ".nuevo")
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.mkdir(parents=True)
+    hechas: dict[str, dict] = {}
+    for leg in LEGISLATURAS:
+        datos, sig = origen(leg, raw), siguiente(leg)
+        if sig and empezada(datos, sig):
+            raise SystemExit(f"Los datos de la {leg['nombre']} ya traen la {sig['nombre']} y no hay copia limpia en {raw / 'cerradas' / leg['id']}")
+        pub = leer_json((datos.parent if datos.parent.parent.name == "cerradas" else raw) / "publicacion.json")
+        r = construir(leg, datos, tmp / leg["id"], pub, raw)
+        if r:
+            hechas[leg["id"]] = r
+            print(leg["nombre"], {k: v for k, v in r.items() if isinstance(v, (int, str))})
+        else:
+            shutil.rmtree(tmp / leg["id"], ignore_errors=True)
+            print(f"{leg['nombre']}: la fuente aún no trae bastantes datos")
+    if not hechas:
+        raise SystemExit("No hay ninguna legislatura con datos")
+    # En qué otras legislaturas tiene perfil cada persona.
+    censos = {k: leer_json(tmp / k / "diputados.json") for k in hechas}
+    ids = {k: {d["id"] for d in c["lista"]} for k, c in censos.items()}
+    if len(censos) > 1:
+        for k, c in censos.items():
+            for d in c["lista"]:
+                d["otras"] = [x for x in ids if x != k and d["id"] in ids[x]]
+            escribir(tmp / k / "diputados.json", c)
+    escribir(tmp / "legislaturas.json", [{"id": x["id"], "nombre": x["nombre"], "desde": x["constitucion"], "hasta": x["fin"], "datos": x["id"] in hechas} for x in LEGISLATURAS])
+    if salida.exists():
+        shutil.rmtree(salida)
+    tmp.rename(salida)
+    informe.write_text(json.dumps({"legislaturas": hechas}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":

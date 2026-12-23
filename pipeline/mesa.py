@@ -54,7 +54,7 @@ class Personas:
             for l in range(len(ps), 0, -1):
                 t = " ".join(ps[:l])
                 # Al presidente del Gobierno se le llama «señor presidente»: «señor Sánchez» es otro.
-                if t == "sanchez" and k.startswith("Sánchez Pérez-Castejón"):
+                if t == "sanchez" and k.startswith("Sánchez Pérez-Castejón") and fecha < "2026-12-23":
                     break
                 if len(ps[l - 1]) > 3 and re.match(re.escape(t) + r"(?![a-zñç])", n[a:a + len(t) + 1]):
                     if len(t) > mejor:

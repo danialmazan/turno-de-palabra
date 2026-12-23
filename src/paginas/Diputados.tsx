@@ -3,6 +3,7 @@ import { Tarjeta } from "../components/Foto.tsx";
 import type { Meta } from "../lib/datos.ts";
 import { cargarCenso, type Censo } from "../lib/diputados.ts";
 import { num } from "../lib/formato.ts";
+import { actual } from "../lib/legislatura.ts";
 import { clave } from "../lib/texto.ts";
 
 export function Diputados({ meta }: { meta: Meta }) {
@@ -25,7 +26,7 @@ export function Diputados({ meta }: { meta: Meta }) {
   return (
     <>
       <h1>Diputados y diputadas</h1>
-      <p className="entradilla">Qué dice, qué pregunta y qué vota cada persona que ha tenido escaño en la XV legislatura.</p>
+      <p className="entradilla">Qué dice, qué pregunta y qué vota cada persona que ha tenido escaño en la {actual().nombre} legislatura.</p>
       <div className="busqueda"><label htmlFor="nombre" className="oculto">Nombre</label>
         <input id="nombre" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca por nombre o apellido" autoComplete="off" /></div>
       <div className="filtros censo" role="group" aria-label="Filtros">

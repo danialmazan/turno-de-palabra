@@ -1,3 +1,4 @@
+import { actual, CON_DATOS } from "./legislatura.ts";
 import { clave, fnv } from "./texto.ts";
 
 export type Tema = { id: string; nombre: string; terminos: string[] };
@@ -29,7 +30,9 @@ async function json<T>(ruta: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 const memo = new Map<string, Promise<unknown>>();
-export function una<T>(ruta: string): Promise<T> {
+/** Un archivo de la legislatura que se está viendo. */
+export function una<T>(archivo: string, leg = actual().id): Promise<T> {
+  const ruta = `${leg}/${archivo}`;
   let p = memo.get(ruta);
   if (!p) {
     p = json<T>(ruta);
@@ -85,7 +88,8 @@ export async function texto(m: Meta, sid: number): Promise<string> {
 export type TemasMes = { palabras: number[]; usos: number[][] };
 export const cargarTemas = () => una<TemasMes>("temas.json");
 export type Figaredo = { id: string; fecha: string; organo: string; texto: string };
-export const cargarFigaredo = () => una<Figaredo[]>("figaredo.json");
+/** De todas las legislaturas. */
+export const cargarFigaredo = async () => (await Promise.all([...CON_DATOS].reverse().map((l) => una<Figaredo[]>("figaredo.json", l.id)))).flat();
 
 export function listaMeses(a: string, b: string): string[] {
   const out: string[] = [];

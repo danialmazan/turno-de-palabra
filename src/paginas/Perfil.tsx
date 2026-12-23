@@ -10,7 +10,8 @@ import {
   cargarCenso, cargarFicha, cargarVotos, NOMBRE_GRUPO, urlPregunta, votosDe, type Censo, type Diputado, type Ficha, type Votos,
 } from "../lib/diputados.ts";
 import { fecha, num, tasaTxt } from "../lib/formato.ts";
-import { Enlace, rutaBusqueda, rutaPartido } from "../ruta.tsx";
+import { actual, buscar } from "../lib/legislatura.ts";
+import { direccion, Enlace, rutaBusqueda, rutaPartido, rutaPerfil } from "../ruta.tsx";
 
 const pct = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 1 });
 
@@ -45,7 +46,7 @@ function Contenido({ d, censo, f, meta }: { d: Diputado; censo: Censo; f: Ficha;
   const mp = censo.partidos[d.p]!, mc = censo.camara;
   const notas = [
     cargo && `Ha formado parte del Gobierno (${cargo.toLowerCase()}). Quien gobierna interviene y vota de otra manera, y no presenta preguntas escritas mientras está en el cargo.`,
-    !d.plena && "No ha estado toda la legislatura: sus totales no son comparables con las medianas.",
+    !d.plena && (actual().hasta ? "No ha estado toda la legislatura: sus totales no son comparables con las medianas." : "No está desde el principio de la legislatura, o ya no tiene escaño: sus totales no son comparables con las medianas."),
     f.preside && "Preside o ha presidido sesiones. Esos turnos no se cuentan aquí.",
     f.grupos.length > 1 && `Cambió de grupo parlamentario: ${f.grupos.map(([, g]) => NOMBRE_GRUPO[g] ?? g).join(" → ")}.`,
   ].filter(Boolean);
@@ -56,7 +57,8 @@ function Contenido({ d, censo, f, meta }: { d: Diputado; censo: Censo; f: Ficha;
         <Foto d={d} partido={pid} grande />
         <div>
           <h1>{d.nombre}</h1>
-          <p className="datos"><i className="punto" style={{ background: COLOR_PARTIDO[pid] }} /><Enlace a={rutaPartido(pid)}>{partido}</Enlace> · {d.circ} · {d.baja ? `Del ${fecha(d.alta)} al ${fecha(d.baja)}` : `Desde el ${fecha(d.alta)}`}</p>
+          <p className="datos"><i className="punto" style={{ background: COLOR_PARTIDO[pid] }} /><Enlace a={rutaPartido(pid)}>{partido}</Enlace> · {d.circ} · {d.baja ? `Del ${fecha(d.alta)} al ${fecha(d.baja)}` : `Desde el ${fecha(d.alta)}${actual().hasta ? " hasta el final" : ""}`}</p>
+          {!!d.otras?.length && <p className="datos">También en la {d.otras.map((x) => <a key={x} href={direccion(rutaPerfil(d.nombre), x)}>{buscar(x)!.nombre} legislatura</a>)}</p>}
           {notas.length > 0 && <ul className="notas">{notas.map((n) => <li key={n as string}>{n}</li>)}</ul>}
           {d.foto && <p className="credito">Foto: <a href={d.foto.origen}>{d.foto.autor}</a>, {d.foto.licencia_url ? <a href={d.foto.licencia_url}>{d.foto.licencia === "Attribution" ? "uso libre con atribución" : d.foto.licencia}</a> : d.foto.licencia === "Attribution" ? "uso libre con atribución" : d.foto.licencia}, recortada</p>}
         </div>
@@ -69,7 +71,7 @@ function Contenido({ d, censo, f, meta }: { d: Diputado; censo: Censo; f: Ficha;
         <Dato t="Votaciones en las que votó" v={vot ? votadas / vot : null} p={mp.voto} c={mc.voto} partido={partido} es="pct" />
         <Dato t="Votó distinto a su grupo" v={comp > votadas / 2 ? dist / comp : null} p={mp.distinto} c={mc.distinto} partido={partido} es="pct" vacio={votadas ? "No se calcula en el Grupo Mixto" : "Sin datos"} />
       </section>
-      <p className="nota">Las medianas son de quienes han estado toda la legislatura ({censo.n} personas). Más actividad no significa mejor trabajo: depende del cargo, del tamaño del grupo y del reparto de tareas.</p>
+      <p className="nota">Las medianas son de quienes {actual().hasta ? "han estado toda la legislatura" : "están desde el principio de la legislatura"} ({censo.n} personas). Más actividad no significa mejor trabajo: depende del cargo, del tamaño del grupo y del reparto de tareas.</p>
 
       <section className="panel">
         <h2>Cuándo interviene</h2>

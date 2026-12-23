@@ -18,7 +18,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[1]
+from pipeline.legislaturas import LEGISLATURAS, RAIZ, censo, origen
+
 AGENTE = {"User-Agent": "turno-de-palabra-build/0.1", "Accept": "application/json"}
 XV = {"Q121224917", "Q118800859"}
 LIBRE = re.compile(r"^(cc0|cc[ -]by(-sa)?[ -]\d|public domain|pd|attribution|gfdl|ogl)", re.I)
@@ -76,7 +77,8 @@ def limpio(t: str) -> str:
 
 
 def main() -> None:
-    dip = json.loads((RAIZ / "data/raw/congreso/data/diputados.json").read_text(encoding="utf-8"))
+    # Todas las legislaturas: quien repite conserva su foto.
+    dip = {n: f for leg in LEGISLATURAS for n, f in censo(origen(leg), leg).items()}
     # Se puede pasar una respuesta de Wikidata ya descargada: el servicio limita mucho las consultas.
     bruto = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else pedir("https://query.wikidata.org/sparql", {"query": CONSULTA})
     filas = json.loads(bruto)["results"]["bindings"]

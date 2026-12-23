@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AVISOS, enlaceAviso } from "./avisos.ts";
 import { acumular, decodificar, esFigaredo, listaMeses, pdf, resumir, variantes, type Filtro, type Meta } from "./datos.ts";
 import { agrupar, coincidencia, distinto, nombraTema, repartir, votosDe, type Votacion } from "./diputados.ts";
+import { interpretar, type Legislatura } from "./legislatura.ts";
 import { mayoria, urlBoe } from "./mayorias.ts";
 import { cada100, SILENCIO, tensas, TODAS, type SesionMesa } from "./presidencia.ts";
 import { clave, extracto, fnv, norm, posiciones, slug } from "./texto.ts";
@@ -135,5 +136,21 @@ describe("avisos", () => {
     const u = new URL(enlaceAviso("https://danielalmazan.com/turno-de-palabra/?q=agua&ambito=todo"));
     expect(u.origin + u.pathname).toBe(AVISOS);
     expect(u.searchParams.get("body")).toContain("/turno-de-palabra/?q=agua&ambito=todo\n");
+  });
+});
+
+describe("legislaturas", () => {
+  const xv: Legislatura = { id: "xv", nombre: "XV", desde: "2023-08-17", hasta: "2026-12-23", datos: true };
+  const xvi: Legislatura = { id: "xvi", nombre: "XVI", desde: "2026-12-23", hasta: null, datos: true };
+  const ver = (camino: string, q = "") => { const r = interpretar(camino, q, [xv, xvi], xvi); return [r.leg.id, r.ruta, r.antigua]; };
+  it("la portada es la de la última y cada página, la de su legislatura", () => {
+    expect(ver("")).toEqual(["xvi", "", false]);
+    expect(ver("xv")).toEqual(["xv", "", false]);
+    expect(ver("xvi/votaciones/1-1")).toEqual(["xvi", "votaciones/1-1", false]);
+  });
+  it("lo compartido antes de la XVI sigue llevando a la XV", () => {
+    expect(ver("votaciones/1-1")).toEqual(["xv", "votaciones/1-1", true]);
+    expect(ver("", "?q=agua&ambito=todo")).toEqual(["xv", "", true]);
+    expect(ver("", "?utm_source=boletin")).toEqual(["xvi", "", false]);
   });
 });

@@ -14,6 +14,7 @@ npm run build               # dist/
 
 - `pipeline/`: Python 3.9+, sólo biblioteca estándar. `data/informe.json` lista los nombres corregidos y lo excluido.
 - `config/`: partidos del Grupo Mixto, temas y sus palabras, fechas que faltan en la fuente, miembros del Gobierno.
+- `config/legislaturas.json`: fechas, presidencia y partidos de cada legislatura. Cada una tiene sus datos (`public/data/xv`) y sus direcciones (`/xv/…`). La siguiente aparece sola cuando la fuente trae sus primeras sesiones; la anterior se congela entonces en `data/raw/cerradas`. Ensayo con datos inventados: `pipeline/tests/simular.py`.
 - `public/fotos/` y `config/fotos.json`: miniaturas y su autoría.
 - `.github/workflows/publicar.yml`: publica al subir cambios y, cada lunes, si la fuente trae datos nuevos y pasan `pipeline/validar.py` y las pruebas. En vivo en https://danielalmazan.com/turno-de-palabra/. Para dejar de publicar, borrar la variable de Actions `PUBLICAR`.
 - `tools/`: `npm run social` dibuja con los datos `public/social.png` (la imagen al compartir) y la portada para el catálogo de danielalmazan.com, en `.local/catalogue/`.

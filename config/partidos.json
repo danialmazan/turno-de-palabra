@@ -1,13 +1,20 @@
 {
-  "_nota": "El Grupo Mixto se reparte a mano por apellidos. El resto usa el grupo con el que figura cada intervención en su fecha.",
+  "_nota": "XV: el Grupo Mixto se reparte a mano por apellidos y el resto usa el grupo de cada fecha. XVI: manda la candidatura; en «mixto» sólo van las excepciones.",
   "grupos": {"PP": "PP", "PSOE": "PSOE", "VOX": "VOX", "SUMAR": "SUMAR", "ERC": "ERC", "JUNTS": "JUNTS", "PNV": "PNV", "BILDU": "BILDU", "GOB": "GOB"},
   "mixto": {
-    "Belarra Urteaga": "PODEMOS", "Sánchez Serna": "PODEMOS", "Velarde Gómez": "PODEMOS", "Santana Perera": "PODEMOS",
-    "Verstrynge Revuelta": "PODEMOS", "Rego Candamil": "BNG", "Valido García": "CC", "Catalán Higueras": "UPN",
-    "Micó Micó": "COMPROMIS", "Ortega Smith-Molina": "OTROS", "Ábalos Meco": "OTROS"
+    "xv": {
+      "Belarra Urteaga": "PODEMOS", "Sánchez Serna": "PODEMOS", "Velarde Gómez": "PODEMOS", "Santana Perera": "PODEMOS",
+      "Verstrynge Revuelta": "PODEMOS", "Rego Candamil": "BNG", "Valido García": "CC", "Catalán Higueras": "UPN",
+      "Micó Micó": "COMPROMIS", "Ortega Smith-Molina": "OTROS", "Ábalos Meco": "OTROS"
+    },
+    "xvi": {}
+  },
+  "candidaturas": {
+    "PSC-PSOE": "PSOE", "PSdeG-PSOE": "PSOE", "PSE-EE (PSOE)": "PSOE", "PSN-PSOE": "PSOE", "PSIB-PSOE": "PSOE", "PP-UPN": "PP", "UPN-PP": "UPN", "JxCAT-JUNTS": "JUNTS",
+    "EH Bildu": "BILDU", "EAJ-PNV": "PNV", "CCa": "CC", "Frente Amplio": "FA", "Adelante Andalucía": "ADELANTE", "ADELANTE ANDALUCÍA": "ADELANTE", "AA": "ADELANTE", "Compromís": "COMPROMIS"
   },
   "nombres": {
-    "PP": "PP", "PSOE": "PSOE", "VOX": "Vox", "SUMAR": "Sumar", "ERC": "ERC", "JUNTS": "Junts", "PNV": "PNV", "BILDU": "EH Bildu",
+    "PP": "PP", "PSOE": "PSOE", "VOX": "Vox", "SUMAR": "Sumar", "FA": "Frente Amplio", "ADELANTE": "Adelante Andalucía", "ERC": "ERC", "JUNTS": "Junts", "PNV": "PNV", "BILDU": "EH Bildu",
     "PODEMOS": "Podemos", "BNG": "BNG", "CC": "Coalición Canaria", "UPN": "UPN", "COMPROMIS": "Compromís", "OTROS": "Mixto (otros)", "GOB": "Gobierno"
   }
 }

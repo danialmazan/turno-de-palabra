@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import collections
-import glob
 import json
 import math
 import re
@@ -17,14 +16,12 @@ import statistics
 from pathlib import Path
 
 from pipeline import mesa
+from pipeline.legislaturas import ALIAS, Reparto, dentro, votaciones
 from pipeline.mayorias import buscar_expedientes, clasificar
 from pipeline.texto import norm
 
 # El Grupo Mixto no figura: reúne partidos distintos y su «mayoría» no significa nada.
-GRUPOS = ["PP", "PSOE", "VOX", "SUMAR", "ERC", "JUNTS", "BILDU", "PNV"]
-ALIAS = {"Cuesta Rodríguez, María del Socorro": "Cuesta Rodríguez, María"}
-CONSTITUCION = "2023-08-17"
-PLENA = "2023-09-30"      # quien llegó después, o se fue antes del final, no entra en las medianas
+GRUPOS_XV = ["PP", "PSOE", "VOX", "SUMAR", "ERC", "JUNTS", "BILDU", "PNV"]
 MIN_PALABRAS = 5000       # por debajo no se calculan temas ni palabras propias
 CORTESIA = frozenset("""señora señoras señor señores señoria señorias muchisimas gracias gracies grazas eskerrik asko egun mila esker
     jaun jauna jaunak andre andrea andreok arratsalde guztioi grupo parlamentario bonic saludo saludos""".split())
@@ -41,14 +38,19 @@ def mayoria(votos: collections.Counter) -> str:
     return "=" if not m or (len(m) > 1 and m[0][0] == m[1][0]) else m[0][1]
 
 
-def leer_votos(origen: Path, diputados: dict, mixto: dict, ids_p: list[str], ident, puntos: list) -> tuple[dict, dict, dict, dict]:
-    dias = [json.loads(Path(f).read_text(encoding="utf-8")) for f in sorted(glob.glob(str(origen / "votaciones" / "*.json")))]
+def leer_votos(origen: Path, leg: dict, diputados: dict, reparto: Reparto, ids_p: list[str], ident, puntos: list) -> tuple[dict, dict, dict, dict]:
+    dias = [json.loads(f.read_text(encoding="utf-8")) for f in votaciones(origen, leg)]
+    if leg["primera"]:
+        GRUPOS = GRUPOS_XV
+    else:  # de mayor a menor, según la última votación en que aparece cada uno
+        tam = {g: n for d in dias for g, n in collections.Counter(x[1] for x in d["diputados"]).items() if g not in ("MIXTO", "?")}
+        GRUPOS = sorted(tam, key=lambda g: (-tam[g], g))
     total = sum(len(d["votaciones"]) for d in dias)
     titulos: dict[str, int] = {}
     tipos: dict[str, int] = {}
     # El archivo de votaciones deja casi todos los números en blanco; el conjunto por semanas trae más, con errores.
-    pistas = {v["id"]: v.get("exp") for f in glob.glob(str(origen.parent / "datasets" / "20*.json"))
-              for v in json.loads(Path(f).read_text(encoding="utf-8")).get("votaciones", [])}
+    pistas = {v["id"]: v.get("exp") for f in sorted((origen.parent / "datasets").glob("20*.json"))
+              for v in json.loads(f.read_text(encoding="utf-8")).get("votaciones", []) if dentro(leg, v.get("fecha"))}
     exp: list[str] = []
     filas, votos = [], {d: [" "] * total for d in diputados}
     grupos: dict[str, list[list]] = collections.defaultdict(list)
@@ -60,7 +62,7 @@ def leer_votos(origen: Path, diputados: dict, mixto: dict, ids_p: list[str], ide
         if ajenos:
             raise SystemExit(f"Votan personas que no están en diputados.json: {ajenos}")
         # El primer día de un suplente la fuente puede poner «?»: vale su último grupo o su candidatura.
-        partidos_d = [partido(n, diputados[n], g if g != "?" else (grupos[n][-1][1] if grupos[n] else None), {"mixto": mixto}) for n, g in gente]
+        partidos_d = [reparto.de(n, g if g != "?" else (grupos[n][-1][1] if grupos[n] else None)) for n, g in gente]
         fecha = d["votaciones"][0]["fecha"] if d["votaciones"] else None
         if len({v["fecha"] for v in d["votaciones"]}) > 1 or fecha in por_dia:
             raise SystemExit(f"Un archivo de votaciones mezcla fechas o las repite: {fecha}")
@@ -77,7 +79,7 @@ def leer_votos(origen: Path, diputados: dict, mixto: dict, ids_p: list[str], ide
             por_p = {p: collections.Counter() for p in partidos_v}
             for p, x in zip(partidos_d, v["v"]):
                 por_p[p][x] += 1
-            por_p["OTROS"].clear()  # no son un partido: son personas sueltas del Grupo Mixto
+            por_p.get("OTROS", collections.Counter()).clear()  # no son un partido: son personas sueltas del Grupo Mixto
             for (n, g), x in zip(gente, v["v"]):
                 votos[n][k] = x
                 if g in por:
@@ -90,14 +92,14 @@ def leer_votos(origen: Path, diputados: dict, mixto: dict, ids_p: list[str], ide
                           re.sub(r"\s+", " ", v["subgrupo"] or "").strip(), v["si"], v["no"], v["abst"], v["novota"],
                           "".join(mayoria(por[g]) for g in GRUPOS),
                           "".join(mayoria(por_p[p]) for p in partidos_v)])
-    leyes = {x["exp"]: x for x in json.loads((origen / "leyes.json").read_text(encoding="utf-8"))["iniciativas"]}
+    leyes = {x["exp"]: x for x in json.loads((origen / "leyes.json").read_text(encoding="utf-8"))["iniciativas"] if dentro(leg, x["presentada"])}
     nombres = list(titulos)
     buenos = buscar_expedientes([(nombres[f[3]], e, f[1]) for f, e in zip(filas, exp)], puntos + [(e, x["titulo"], "") for e, x in leyes.items()])
     clasificar(filas, list(tipos), nombres, buenos, leyes)
     return {"grupos": GRUPOS, "partidos": partidos_v, "tipos": list(tipos), "titulos": list(titulos), "filas": filas}, votos, grupos, por_dia
 
 
-def recuento(voto: str, grupos: list[list], filas: list[list]) -> dict:
+def recuento(voto: str, grupos: list[list], filas: list[list], GRUPOS: list[str]) -> dict:
     """Votaciones con el diputado en el cargo, en cuántas votó y en cuántas se apartó de la mayoría de su grupo."""
     r = {"total": 0, "votos": 0, "comparables": 0, "distintos": 0}
     tramo = -1
@@ -167,19 +169,19 @@ def palabras_propias(indice: dict[str, list[int]], orador: list[int], palabras: 
     return out
 
 
-def comisiones(origen: Path, diputados: dict) -> dict[str, list]:
+def comisiones(origen: Path, leg: dict, diputados: dict) -> dict[str, list]:
     out: dict[str, list] = collections.defaultdict(list)
     for organo, gente in json.loads((origen / "comisiones.json").read_text(encoding="utf-8")).items():
         for m in gente:
             n = ALIAS.get(m["nombre"], m["nombre"])
-            if n in diputados and not m["baja"] and not m["cargo"].startswith("Letrad"):
+            if n in diputados and not m["baja"] and (leg["primera"] or dentro(leg, "-".join(reversed(m["alta"].split("/"))))) and not m["cargo"].startswith("Letrad"):
                 out[n].append([organo, m["cargo"]])
     return out
 
 
-def preguntas(origen: Path, diputados: dict) -> dict[str, dict]:
+def preguntas(origen: Path, leg: dict, diputados: dict) -> dict[str, dict]:
     out: dict[str, dict] = {d: {"total": 0, "contestadas": 0, "solas": 0, "ultimas": []} for d in diputados}
-    todas = json.loads((origen / "preguntas.json").read_text(encoding="utf-8"))["preguntas"]
+    todas = [q for q in json.loads((origen / "preguntas.json").read_text(encoding="utf-8"))["preguntas"] if dentro(leg, q["presentada"])]
     todas.sort(key=lambda q: (q["presentada"] or "", q["exp"]), reverse=True)
     for q in todas:
         autores = {ALIAS.get(a[0], a[0]) for a in q["autores"]}
@@ -197,13 +199,13 @@ def mediana(v: list) -> float | None:
     return round(statistics.median(v), 4) if len(v) >= MIN_MEDIANA else None
 
 
-def construir(tmp: Path, origen: Path, diputados: dict, ids_or: dict, habitual: dict, intervenciones: list, largos: list,
+def construir(tmp: Path, origen: Path, diputados: dict, ids_or: dict, leg: dict, reparto: Reparto, intervenciones: list, largos: list,
               indice: dict, temas: list, partidos: list, fotos: dict, presiden: set, nombre, slug, escribir, grafias, sesiones_mesa: list, organo, cargo_partido, quien_preside) -> dict:
     orador, palabras = [x[1] for x in intervenciones], largos
     ids_p = [p for p, _ in partidos]
-    votos_out, votos, grupos, por_dia = leer_votos(origen, diputados, habitual["mixto"], ids_p, lambda n: slug(nombre(n)),
+    votos_out, votos, grupos, por_dia = leer_votos(origen, leg, diputados, reparto, ids_p, lambda n: slug(nombre(n)),
                                                  sorted({(*x, s["fecha"]) for s in sesiones_mesa for x in s["puntos"]}))
-    com, preg = comisiones(origen, diputados), preguntas(origen, diputados)
+    com, preg = comisiones(origen, leg, diputados), preguntas(origen, leg, diputados)
     num = {ids_or[d]: d for d in diputados if d in ids_or}
     propias = palabras_propias(indice, orador, palabras, set(num))
     propias_p = palabras_propias(indice, orador, palabras, {k for k, p in enumerate(ids_p) if p not in ("GOB", "OTROS")},
@@ -233,13 +235,13 @@ def construir(tmp: Path, origen: Path, diputados: dict, ids_or: dict, habitual: 
             raise SystemExit(f"Dos diputados con la misma dirección: {ident}")
         claves.add(ident)
         o = ids_or.get(d)
-        r = recuento("".join(votos[d]), grupos[d], votos_out["filas"])
+        r = recuento("".join(votos[d]), grupos[d], votos_out["filas"], votos_out["grupos"])
         ult = grupos[d][-1][1] if grupos[d] else None
-        part = partido(d, f, ult, habitual)
-        plena = f["alta"] <= PLENA and not f.get("baja")
+        part = reparto.de(d, ult)
+        plena = f["alta"] <= leg["plena"] and not f.get("baja")  # quien llegó después, o se fue antes del final, no entra en las medianas
         lista.append({
             "id": ident, "nombre": nombre(d), "orden": d, "o": o, "p": ids_p.index(part), "circ": f["circunscripcion"],
-            "alta": max(f["alta"], CONSTITUCION), "baja": f.get("baja") or None, "plena": plena,
+            "alta": max(f["alta"], leg["constitucion"]), "baja": f.get("baja") or None, "plena": plena,
             "inter": n_int[o] if o is not None else 0, "pal": n_o[o] if o is not None else 0, "preg": preg[d]["total"],
             "vot": [r["total"], r["votos"], r["comparables"], r["distintos"]],
             **({"foto": {k: fotos[d][k] for k in ("autor", "licencia", "licencia_url", "origen")}} if d in fotos else {}),
@@ -283,16 +285,3 @@ def construir(tmp: Path, origen: Path, diputados: dict, ids_or: dict, habitual: 
         "palabras": [[como[t], u, r] for t, u, r in propias_p.get(k, []) if t in como][:N_PALABRAS],
     } for k in range(len(ids_p))])
     return {"diputados": len(lista), "con_foto": sum("foto" in x for x in lista), "votaciones": len(votos_out["filas"]), "medianas_con": len(plenas)}
-
-
-LISTAS = {"PSC-PSOE": "PSOE", "PsdeG-PSOE": "PSOE", "PSE-EE (PSOE)": "PSOE", "PSN-PSOE": "PSOE", "PSIB-PSOE": "PSOE",
-          "JxCAT-JUNTS": "JUNTS", "EH Bildu": "BILDU", "EAJ-PNV": "PNV", "CCa": "CC"}
-
-
-def partido(d: str, ficha: dict, ultimo_grupo: str | None, habitual: dict) -> str:
-    """El último partido con el que consta: el del grupo, o el del reparto del Grupo Mixto."""
-    if ultimo_grupo in GRUPOS:
-        return ultimo_grupo
-    if ultimo_grupo == "MIXTO":
-        return habitual["mixto"][norm(d.split(",")[0])]
-    return LISTAS.get(ficha["formacion"], ficha["formacion"])

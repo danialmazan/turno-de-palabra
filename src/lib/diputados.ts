@@ -1,4 +1,5 @@
 import { una } from "./datos.ts";
+import { actual } from "./legislatura.ts";
 import { clave } from "./texto.ts";
 
 export type Medidas = { inter: number | null; pal: number | null; preg: number | null; voto: number | null; distinto: number | null };
@@ -7,6 +8,8 @@ export type Diputado = {
   inter: number; pal: number; preg: number;
   /** votaciones en el cargo, votó, comparables con su grupo, distintas a su grupo */
   vot: [number, number, number, number];
+  /** otras legislaturas en las que tiene perfil */
+  otras?: string[];
   foto?: { autor: string; licencia: string; licencia_url: string; origen: string };
 };
 export type Censo = { camara: Medidas; partidos: Medidas[]; n: number; lista: Diputado[] };
@@ -91,10 +94,10 @@ export function agrupar(filas: Votacion[]): Asunto[] {
 export const nombraTema = (titulo: string, terminos: string[]) => { const t = ` ${clave(titulo)} `; return terminos.some((x) => t.includes(` ${clave(x)} `)); };
 
 export const NOMBRE_GRUPO: Record<string, string> = {
-  PP: "Popular", PSOE: "Socialista", VOX: "Vox", SUMAR: "Sumar", ERC: "Republicano", JUNTS: "Junts", BILDU: "EH Bildu", PNV: "Vasco", MIXTO: "Mixto",
+  PP: "Popular", PSOE: "Socialista", VOX: "Vox", SUMAR: "Sumar", FA: "Frente Amplio", ERC: "Republicano", JUNTS: "Junts", BILDU: "EH Bildu", PNV: "Vasco", MIXTO: "Mixto",
 };
-const INI = "https://www.congreso.es/es/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle&_iniciativas_legislatura=XV&_iniciativas_id=";
-export const urlExpediente = (exp: string) => INI + encodeURIComponent(exp);
-export const urlPregunta = (exp: string) => INI + encodeURIComponent(exp);
+const ini = (exp: string) => `https://www.congreso.es/es/busqueda-de-iniciativas?p_p_id=iniciativas&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_iniciativas_mode=mostrarDetalle&_iniciativas_legislatura=${actual().nombre}&_iniciativas_id=${encodeURIComponent(exp)}`;
+export const urlExpediente = (exp: string) => ini(exp);
+export const urlPregunta = (exp: string) => ini(exp);
 export const urlVotaciones = (f: string) =>
-  `https://www.congreso.es/es/opendata/votaciones?p_p_id=votaciones&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&targetLegislatura=XV&targetDate=${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}`;
+  `https://www.congreso.es/es/opendata/votaciones?p_p_id=votaciones&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&targetLegislatura=${actual().nombre}&targetDate=${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}`;
