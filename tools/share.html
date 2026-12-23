@@ -15,6 +15,8 @@ h1 { font: 800 10.4vh/1.04 Tit; letter-spacing: -.035em; margin-top: 4vh; }
 #g { margin-top: 3vh; min-height: 0; } #g svg { display: block; width: 100%; height: 100%; }
 footer { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid #d1d5db; padding-top: 1.8vh; font-size: 2.9vh; color: #626873; }
 footer b { color: #145c9e; font-weight: 650; }
+/* Portada del catálogo (1000×600): sin texto, porque se ve muy pequeña, y dentro de la franja central 2:1 que muestra el móvil. */
+body.portada { display: block; padding: 0; background: #d9e6f3; } body.portada > :not(#g) { display: none; } body.portada #g { height: 100%; margin: 0; }
 </style>
 </head>
 <body>
@@ -36,6 +38,13 @@ Promise.all([leer("meta"), leer("temas"), document.fonts.ready]).then(([meta, t]
     return { c, tx, nombre: meta.temas[k].nombre, v: t.palabras.map((p, i) => (p >= 15000 ? (t.usos[k][i] / p) * 1e4 : null)) };
   });
   const max = Math.max(...ls.flatMap((l) => l.v)), Y = (v) => H * .985 - (v / max) * H * .93;
+  if (innerWidth <= 1100) {
+    document.body.className = "portada";
+    const x0 = 205, x1 = 795, y0 = 365, alto = 235, px = (i) => x0 + (i / (n - 1)) * (x1 - x0), colores = ["#fff", "#ffa069", "#4fe0c0"];
+    const trazo = (v) => v.map((y, i) => (y === null ? null : [px(i), y0 - (y / max) * alto])).filter(Boolean).map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+    g.innerHTML = `<svg viewBox="0 0 1000 600"><path d="M168 70H832a28 28 0 0 1 28 28V402a28 28 0 0 1-28 28H372L262 535V430H168a28 28 0 0 1-28-28V98a28 28 0 0 1 28-28z" fill="#145c9e"/>${ls.map((l, k) => `<path d="${trazo(l.v)}" fill="none" stroke="${colores[k]}" stroke-width="${k ? 9 : 13}" stroke-linejoin="round" stroke-linecap="round"/>`).reverse().join("")}</svg>`;
+    return;
+  }
   const f = H * .1, fin = ls.map((l) => { const i = l.v.findLastIndex((v) => v !== null); return { ...l, i, y: Y(l.v[i]) }; }).sort((a, b) => a.y - b.y);
   // Los nombres van al final de cada línea, separados para que no se pisen.
   fin.forEach((l, k) => { l.ty = k ? Math.max(l.y, fin[k - 1].ty + f * 1.25) : l.y; });

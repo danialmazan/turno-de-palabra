@@ -15,7 +15,7 @@ npm run build               # dist/
 - `pipeline/`: Python 3.9+, sólo biblioteca estándar. `data/informe.json` lista los nombres corregidos y lo excluido.
 - `config/`: partidos del Grupo Mixto, temas y sus palabras, fechas que faltan en la fuente, miembros del Gobierno.
 - `public/fotos/` y `config/fotos.json`: miniaturas y su autoría.
-- `.github/workflows/publicar.yml`: publica al subir cambios y, cada lunes, si la fuente trae datos nuevos y pasan `pipeline/validar.py` y las pruebas. **Todavía no publica nada:** para activarlo, elegir Settings → Pages → Source: GitHub Actions y crear la variable de Actions `PUBLICAR` con el valor `si`.
+- `.github/workflows/publicar.yml`: publica al subir cambios y, cada lunes, si la fuente trae datos nuevos y pasan `pipeline/validar.py` y las pruebas. En vivo en https://danielalmazan.com/turno-de-palabra/. Para dejar de publicar, borrar la variable de Actions `PUBLICAR`.
 - `tools/`: `npm run social` dibuja con los datos `public/social.png` (la imagen al compartir) y la portada para el catálogo de danielalmazan.com, en `.local/catalogue/`.
 - `index.html`: carga el pie común de danielalmazan.com (enlace al autor y Ko-fi) y Cloudflare Web Analytics, que no se activa en local.
 - `src/`: Vite + React + TypeScript, con gráficos SVG propios.

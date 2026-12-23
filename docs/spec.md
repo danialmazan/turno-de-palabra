@@ -165,7 +165,7 @@ people and quotes from it, so every filter gives exact figures.
 
 ## Weekly update
 
-Built in `.github/workflows/publicar.yml`; tested by running its steps locally, not yet on GitHub.
+Built in `.github/workflows/publicar.yml`. First published from GitHub on 23 December 2026; the Monday run has not happened yet.
 
 1. Every Monday it reads Reforma Digital's index and stops if nothing changed.
 2. Otherwise it downloads the data, rebuilds the site and checks it.
@@ -228,10 +228,9 @@ Later: English, older legislatures, Senado, alerts, downloadable charts.
 - Every deputy resolves to a party on every date they served. **Done**, checked on every build.
 - A search shows its chart within 2 seconds on a typical mobile connection. **Done in simulation** (Chrome, processor slowed
   4×): 0.1 s at 9 Mb/s and 0.3 s at 1.6 Mb/s. The first visit shows its chart in 1.0 s and 3.3 s.
-- A deliberately broken update leaves the live site unchanged. **Tested locally**, not yet on GitHub.
+- A deliberately broken update leaves the live site unchanged. **Tested locally**; a failed build on GitHub never reaches the publishing step.
 
-Every page links to a new GitHub issue for reporting errors. The link works once the public repository exists.
-
+Every page links to a new GitHub issue for reporting errors. 
 ## Open
 
 - Whether to add or change any of the 16 topics or their keyword lists.
